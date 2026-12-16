@@ -2,11 +2,11 @@
 
 | Service | SLA(OK%) | OK | WARN | CRITICAL | UNKNOWN | Latest |
 |---|---:|---:|---:|---:|---:|---|
-| AWS | 100.00 | 2 | 0 | 0 | 0 | ok |
-| Claude | 100.00 | 2 | 0 | 0 | 0 | ok |
-| Gemini | 100.00 | 2 | 0 | 0 | 0 | ok |
-| Grok | 100.00 | 2 | 0 | 0 | 0 | ok |
-| OpenAI | 0.00 | 0 | 2 | 0 | 0 | warn |
+| AWS | 100.00 | 3 | 0 | 0 | 0 | ok |
+| Claude | 100.00 | 3 | 0 | 0 | 0 | ok |
+| Gemini | 100.00 | 3 | 0 | 0 | 0 | ok |
+| Grok | 100.00 | 3 | 0 | 0 | 0 | ok |
+| OpenAI | 33.33 | 1 | 2 | 0 | 0 | ok |
 
 ## 最近 30 条事件
 ### AWS
