@@ -1,0 +1,23 @@
+# Daily status report 2026-12-16
+
+| Service | SLA(OK%) | OK | WARN | CRITICAL | UNKNOWN | Latest |
+|---|---:|---:|---:|---:|---:|---|
+| AWS | 100.00 | 2 | 0 | 0 | 0 | ok |
+| Claude | 100.00 | 2 | 0 | 0 | 0 | ok |
+| Gemini | 100.00 | 2 | 0 | 0 | 0 | ok |
+| Grok | 100.00 | 2 | 0 | 0 | 0 | ok |
+| OpenAI | 0.00 | 0 | 2 | 0 | 0 | warn |
+
+## 最近 30 条事件
+### AWS
+- 无事件记录
+### Claude
+- 无事件记录
+### Gemini
+- 无事件记录
+### Grok
+- 无事件记录
+### OpenAI
+- 2026-12-16T03:53:23Z | identified | Some private plugin skills may not load in ChatGPT
+- 2026-12-16T03:53:23Z | monitoring | Delays opening and sharing files in ChatGPT
+- 2026-12-15T08:27:30Z | monitoring | Delays opening and sharing files in ChatGPT
