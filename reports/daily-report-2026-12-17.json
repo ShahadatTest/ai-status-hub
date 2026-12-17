@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-12-17T02:48:13Z",
+  "window": {
+    "start": "2026-12-16T00:00:00Z",
+    "end": "2026-12-17T02:48:13Z"
+  },
+  "services": {
+    "OpenAI": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 3,
+      "warn": 1,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 75.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-17T02:48:12Z",
+      "recent_incidents": [
+        {
+          "time": "2026-12-16T03:53:23Z",
+          "name": "Some private plugin skills may not load in ChatGPT",
+          "status": "identified",
+          "link": null
+        },
+        {
+          "time": "2026-12-16T03:53:23Z",
+          "name": "Delays opening and sharing files in ChatGPT",
+          "status": "monitoring",
+          "link": null
+        }
+      ]
+    },
+    "Claude": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-17T02:48:13Z",
+      "recent_incidents": []
+    },
+    "Gemini": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-17T02:48:13Z",
+      "recent_incidents": []
+    },
+    "Grok": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-17T02:48:13Z",
+      "recent_incidents": []
+    },
+    "AWS": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-17T02:48:13Z",
+      "recent_incidents": []
+    }
+  }
+}
