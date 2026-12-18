@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-18T15:29:11Z",
+  "generated_at": "2026-12-18T23:32:56Z",
   "services": [
     {
       "service": "OpenAI",
-      "time": "2026-12-18T15:29:10Z",
+      "time": "2026-12-18T23:32:53Z",
       "overall_status": "none",
       "components": [
         {
@@ -132,19 +132,19 @@
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 10,
+      "consecutive_recoveries": 11,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "Claude",
-      "time": "2026-12-18T15:29:10Z",
-      "overall_status": "minor",
+      "time": "2026-12-18T23:32:54Z",
+      "overall_status": "none",
       "components": [
         {
           "name": "claude.ai",
-          "status": "partial_outage",
-          "updated_at": "2026-12-18T15:27:46.208Z"
+          "status": "operational",
+          "updated_at": "2026-12-18T15:32:27.451Z"
         },
         {
           "name": "Claude Platform on AWS",
@@ -163,8 +163,8 @@
         },
         {
           "name": "Claude API (api.anthropic.com)",
-          "status": "partial_outage",
-          "updated_at": "2026-12-18T15:27:46.236Z"
+          "status": "operational",
+          "updated_at": "2026-12-18T15:32:27.478Z"
         },
         {
           "name": "Claude Models on Google Cloud (Anthropic managed)",
@@ -173,13 +173,13 @@
         },
         {
           "name": "Claude Code",
-          "status": "partial_outage",
-          "updated_at": "2026-12-18T15:27:46.264Z"
+          "status": "operational",
+          "updated_at": "2026-12-18T15:32:27.507Z"
         },
         {
           "name": "Claude Cowork",
-          "status": "partial_outage",
-          "updated_at": "2026-12-18T15:27:46.286Z"
+          "status": "operational",
+          "updated_at": "2026-12-18T15:32:27.533Z"
         },
         {
           "name": "Claude for Government",
@@ -192,51 +192,40 @@
           "updated_at": "2026-11-09T18:33:14.270Z"
         }
       ],
-      "active_incidents": [
-        {
-          "id": "2bh29nlrjdcv",
-          "name": "Elevated errors for Claude Mythos 5.2 and Claude Fable 5.2",
-          "status": "identified",
-          "impact": "major",
-          "shortlink": "https://stspg.io/k6r9sjm5jcsg",
-          "started_at": "2026-12-18T15:27:46.148Z",
-          "updated_at": "2026-12-18T15:27:46.343Z",
-          "url": "https://stspg.io/k6r9sjm5jcsg"
-        }
-      ],
-      "raw_score": 20,
+      "active_incidents": [],
+      "raw_score": 100,
       "confidence": 0.98,
-      "updated_at": "2026-12-18T15:27:46.346Z",
+      "updated_at": "2026-12-18T21:01:18.392Z",
       "source_url": "https://status.claude.com",
-      "level": "critical",
+      "level": "ok",
       "error": null,
-      "first_anomaly_at": "2026-12-18T15:29:10Z",
-      "consecutive_anomalies": 1,
-      "consecutive_recoveries": 0,
-      "anomaly_seconds": 0,
-      "latest_incident_link": "https://stspg.io/k6r9sjm5jcsg"
+      "first_anomaly_at": null,
+      "consecutive_anomalies": 0,
+      "consecutive_recoveries": 1,
+      "anomaly_seconds": null,
+      "latest_incident_link": null
     },
     {
       "service": "Gemini",
-      "time": "2026-12-18T15:29:10Z",
+      "time": "2026-12-18T23:32:54Z",
       "overall_status": "operational",
       "components": [],
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.95,
-      "updated_at": "2026-12-18T15:29:10Z",
+      "updated_at": "2026-12-18T23:32:54Z",
       "source_url": "https://status.cloud.google.com",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 1823,
+      "consecutive_recoveries": 1824,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "Grok",
-      "time": "2026-12-18T15:29:10Z",
+      "time": "2026-12-18T23:32:55Z",
       "overall_status": "operational",
       "components": [
         {
@@ -247,31 +236,31 @@
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.85,
-      "updated_at": "2026-12-18T15:29:10.739649Z",
+      "updated_at": "2026-12-18T23:32:55.478050Z",
       "source_url": "https://status.x.ai/",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 24,
+      "consecutive_recoveries": 25,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "AWS",
-      "time": "2026-12-18T15:29:10Z",
+      "time": "2026-12-18T23:32:55Z",
       "overall_status": "operational",
       "components": [],
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.97,
-      "updated_at": "2026-12-18T15:29:10.882805Z",
+      "updated_at": "2026-12-18T23:32:55.869338Z",
       "source_url": "https://status.aws.amazon.com",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 530,
+      "consecutive_recoveries": 531,
       "anomaly_seconds": null,
       "latest_incident_link": null
     }
