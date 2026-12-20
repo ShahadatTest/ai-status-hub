@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-19T21:46:28Z",
+  "generated_at": "2026-12-20T00:09:49Z",
   "services": [
     {
       "service": "OpenAI",
-      "time": "2026-12-19T21:46:26Z",
+      "time": "2026-12-20T00:09:47Z",
       "overall_status": "none",
       "components": [
         {
@@ -132,13 +132,13 @@
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 16,
+      "consecutive_recoveries": 17,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "Claude",
-      "time": "2026-12-19T21:46:27Z",
+      "time": "2026-12-20T00:09:48Z",
       "overall_status": "minor",
       "components": [
         {
@@ -200,43 +200,43 @@
           "impact": "minor",
           "shortlink": "https://stspg.io/l42xrw8rf59h",
           "started_at": "2026-12-19T17:55:43.013Z",
-          "updated_at": "2026-12-19T19:56:07.586Z",
+          "updated_at": "2026-12-20T00:09:11.979Z",
           "url": "https://stspg.io/l42xrw8rf59h"
         }
       ],
       "raw_score": 70,
       "confidence": 0.98,
-      "updated_at": "2026-12-19T21:06:10.785Z",
+      "updated_at": "2026-12-20T00:09:11.983Z",
       "source_url": "https://status.claude.com",
       "level": "warn",
       "error": null,
       "first_anomaly_at": "2026-12-19T18:48:55Z",
-      "consecutive_anomalies": 2,
+      "consecutive_anomalies": 3,
       "consecutive_recoveries": 0,
-      "anomaly_seconds": 10652,
+      "anomaly_seconds": 19253,
       "latest_incident_link": "https://stspg.io/l42xrw8rf59h"
     },
     {
       "service": "Gemini",
-      "time": "2026-12-19T21:46:27Z",
+      "time": "2026-12-20T00:09:48Z",
       "overall_status": "operational",
       "components": [],
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.95,
-      "updated_at": "2026-12-19T21:46:27Z",
+      "updated_at": "2026-12-20T00:09:48Z",
       "source_url": "https://status.cloud.google.com",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 1829,
+      "consecutive_recoveries": 1830,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "Grok",
-      "time": "2026-12-19T21:46:27Z",
+      "time": "2026-12-20T00:09:48Z",
       "overall_status": "operational",
       "components": [
         {
@@ -247,41 +247,34 @@
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.85,
-      "updated_at": "2026-12-19T21:46:27.463680Z",
+      "updated_at": "2026-12-20T00:09:48.849115Z",
       "source_url": "https://status.x.ai/",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 30,
+      "consecutive_recoveries": 31,
       "anomaly_seconds": null,
       "latest_incident_link": null
     },
     {
       "service": "AWS",
-      "time": "2026-12-19T21:46:27Z",
+      "time": "2026-12-20T00:09:48Z",
       "overall_status": "operational",
       "components": [],
       "active_incidents": [],
       "raw_score": 100,
       "confidence": 0.97,
-      "updated_at": "2026-12-19T21:46:27.762503Z",
+      "updated_at": "2026-12-20T00:09:48.978447Z",
       "source_url": "https://status.aws.amazon.com",
       "level": "ok",
       "error": null,
       "first_anomaly_at": null,
       "consecutive_anomalies": 0,
-      "consecutive_recoveries": 536,
+      "consecutive_recoveries": 537,
       "anomaly_seconds": null,
       "latest_incident_link": null
     }
   ],
-  "alerts": [
-    {
-      "type": "alert",
-      "service": "Claude",
-      "level": "warn",
-      "message": "Claude is in WARN state (sampled 2026-12-19T21:46:27Z)"
-    }
-  ]
+  "alerts": []
 }
