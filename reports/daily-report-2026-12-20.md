@@ -2,16 +2,17 @@
 
 | Service | SLA(OK%) | OK | WARN | CRITICAL | UNKNOWN | Latest |
 |---|---:|---:|---:|---:|---:|---|
-| AWS | 100.00 | 10 | 0 | 0 | 0 | ok |
-| Claude | 30.00 | 3 | 7 | 0 | 0 | warn |
-| Gemini | 100.00 | 10 | 0 | 0 | 0 | ok |
-| Grok | 100.00 | 10 | 0 | 0 | 0 | ok |
-| OpenAI | 100.00 | 10 | 0 | 0 | 0 | ok |
+| AWS | 100.00 | 11 | 0 | 0 | 0 | ok |
+| Claude | 27.27 | 3 | 8 | 0 | 0 | warn |
+| Gemini | 100.00 | 11 | 0 | 0 | 0 | ok |
+| Grok | 100.00 | 11 | 0 | 0 | 0 | ok |
+| OpenAI | 100.00 | 11 | 0 | 0 | 0 | ok |
 
 ## 最近 30 条事件
 ### AWS
 - 无事件记录
 ### Claude
+- 2026-12-20T22:54:20Z | investigating | Some users unable to sign in with Apple on the Claude iOS app
 - 2026-12-20T19:44:32Z | investigating | Some users unable to sign in with Apple on the Claude iOS app
 - 2026-12-20T15:53:03Z | investigating | Some users unable to sign in with Apple on the Claude iOS app
 - 2026-12-20T10:43:38Z | investigating | Some users unable to sign in with Apple on the Claude iOS app
