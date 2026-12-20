@@ -1,33 +1,39 @@
 {
-  "generated_at": "2026-12-20T05:00:06Z",
+  "generated_at": "2026-12-20T10:43:39Z",
   "window": {
     "start": "2026-12-19T00:00:00Z",
-    "end": "2026-12-20T05:00:06Z"
+    "end": "2026-12-20T10:43:39Z"
   },
   "services": {
     "OpenAI": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-20T05:00:05Z",
+      "latest_at": "2026-12-20T10:43:38Z",
       "recent_incidents": []
     },
     "Claude": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
       "ok": 3,
-      "warn": 4,
+      "warn": 5,
       "critical": 0,
       "unknown": 0,
-      "sla": 42.86,
+      "sla": 37.5,
       "latest_status": "warn",
-      "latest_at": "2026-12-20T05:00:05Z",
+      "latest_at": "2026-12-20T10:43:38Z",
       "recent_incidents": [
+        {
+          "time": "2026-12-20T10:43:38Z",
+          "name": "Some users unable to sign in with Apple on the Claude iOS app",
+          "status": "investigating",
+          "link": "https://stspg.io/l42xrw8rf59h"
+        },
         {
           "time": "2026-12-20T05:00:05Z",
           "name": "Some users unable to sign in with Apple on the Claude iOS app",
@@ -55,39 +61,39 @@
       ]
     },
     "Gemini": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-20T05:00:05Z",
+      "latest_at": "2026-12-20T10:43:38Z",
       "recent_incidents": []
     },
     "Grok": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-20T05:00:05Z",
+      "latest_at": "2026-12-20T10:43:39Z",
       "recent_incidents": []
     },
     "AWS": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-20T05:00:06Z",
+      "latest_at": "2026-12-20T10:43:39Z",
       "recent_incidents": []
     }
   }
