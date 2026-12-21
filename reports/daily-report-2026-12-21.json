@@ -1,33 +1,39 @@
 {
-  "generated_at": "2026-12-21T01:49:14Z",
+  "generated_at": "2026-12-21T07:57:57Z",
   "window": {
     "start": "2026-12-20T00:00:00Z",
-    "end": "2026-12-21T01:49:14Z"
+    "end": "2026-12-21T07:57:57Z"
   },
   "services": {
     "OpenAI": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-21T01:49:13Z",
+      "latest_at": "2026-12-21T07:57:56Z",
       "recent_incidents": []
     },
     "Claude": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
       "ok": 0,
-      "warn": 7,
+      "warn": 8,
       "critical": 0,
       "unknown": 0,
       "sla": 0.0,
       "latest_status": "warn",
-      "latest_at": "2026-12-21T01:49:13Z",
+      "latest_at": "2026-12-21T07:57:56Z",
       "recent_incidents": [
+        {
+          "time": "2026-12-21T07:57:56Z",
+          "name": "Some users unable to sign in with Apple on the Claude iOS app",
+          "status": "investigating",
+          "link": "https://stspg.io/l42xrw8rf59h"
+        },
         {
           "time": "2026-12-21T01:49:13Z",
           "name": "Some users unable to sign in with Apple on the Claude iOS app",
@@ -73,39 +79,64 @@
       ]
     },
     "Gemini": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-21T01:49:14Z",
+      "latest_at": "2026-12-21T07:57:57Z",
       "recent_incidents": []
     },
     "Grok": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
       "ok": 7,
-      "warn": 0,
+      "warn": 1,
       "critical": 0,
       "unknown": 0,
-      "sla": 100.0,
-      "latest_status": "ok",
-      "latest_at": "2026-12-21T01:49:14Z",
-      "recent_incidents": []
+      "sla": 87.5,
+      "latest_status": "warn",
+      "latest_at": "2026-12-21T07:57:57Z",
+      "recent_incidents": [
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok API: Chat] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/api-chat/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: Cloud Agents] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cloud-agents/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: Desktop] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cursor-desktop/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: iOS] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cursor-ios/ps_50d85c976539a3d4"
+        }
+      ]
     },
     "AWS": {
-      "total_checks_24h": 7,
-      "measured_checks_24h": 7,
-      "ok": 7,
+      "total_checks_24h": 8,
+      "measured_checks_24h": 8,
+      "ok": 8,
       "warn": 0,
       "critical": 0,
       "unknown": 0,
       "sla": 100.0,
       "latest_status": "ok",
-      "latest_at": "2026-12-21T01:49:14Z",
+      "latest_at": "2026-12-21T07:57:57Z",
       "recent_incidents": []
     }
   }
