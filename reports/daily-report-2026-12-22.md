@@ -1,5 +1,7 @@
 # Daily status report 2026-12-22
 
+Window (UTC): 2026-12-21T19:20:25Z to 2026-12-22T19:20:25Z
+
 | Service | SLA(OK%) | OK | WARN | CRITICAL | UNKNOWN | Latest |
 |---|---:|---:|---:|---:|---:|---|
 | AWS | 100.00 | 4 | 0 | 0 | 0 | ok |
