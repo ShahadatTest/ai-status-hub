@@ -1,0 +1,101 @@
+{
+  "generated_at": "2026-12-22T04:44:35Z",
+  "window": {
+    "start": "2026-12-21T04:44:35Z",
+    "end": "2026-12-22T04:44:35Z"
+  },
+  "services": {
+    "OpenAI": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-22T04:44:34Z",
+      "recent_incidents": []
+    },
+    "Claude": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 3,
+      "warn": 1,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 75.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-22T04:44:34Z",
+      "recent_incidents": [
+        {
+          "time": "2026-12-21T07:57:56Z",
+          "name": "Some users unable to sign in with Apple on the Claude iOS app",
+          "status": "investigating",
+          "link": "https://stspg.io/l42xrw8rf59h"
+        }
+      ]
+    },
+    "Gemini": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-22T04:44:35Z",
+      "recent_incidents": []
+    },
+    "Grok": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 3,
+      "warn": 1,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 75.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-22T04:44:35Z",
+      "recent_incidents": [
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok API: Chat] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/api-chat/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: Cloud Agents] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cloud-agents/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: Desktop] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cursor-desktop/ps_50d85c976539a3d4"
+        },
+        {
+          "time": "2026-12-21T07:57:57Z",
+          "name": "[Grok Build: iOS] Degraded performance on Grok 4.7 Coding",
+          "status": "warn",
+          "link": "https://status.x.ai/cursor-ios/ps_50d85c976539a3d4"
+        }
+      ]
+    },
+    "AWS": {
+      "total_checks_24h": 4,
+      "measured_checks_24h": 4,
+      "ok": 4,
+      "warn": 0,
+      "critical": 0,
+      "unknown": 0,
+      "sla": 100.0,
+      "latest_status": "ok",
+      "latest_at": "2026-12-22T04:44:35Z",
+      "recent_incidents": []
+    }
+  }
+}
