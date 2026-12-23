@@ -384,6 +384,40 @@ class MonitorParserTests(unittest.TestCase):
             for name in ["robots.txt", "sitemap.xml", "favicon.svg", "status.svg", "og.svg", "last_run.json", "schema/last_run.schema.json"]:
                 self.assertTrue((public_dir / name).exists(), name)
 
+    def test_public_card_title_and_link_use_the_same_active_incident(self) -> None:
+        older = {
+            "id": "older", "name": "Earlier outage", "impact": "major", "status": "investigating",
+            "updated_at": "2026-06-19T00:10:00Z", "shortlink": "https://example.test/older",
+        }
+        newer = {
+            "id": "newer", "name": "Later outage", "impact": "major", "status": "investigating",
+            "updated_at": "2026-06-19T00:20:00Z", "shortlink": "https://example.test/newer",
+        }
+        for label, incidents, selected_link in [
+            ("provider order", [older, newer], newer["shortlink"]),
+            ("reversed order", [newer, older], newer["shortlink"]),
+            ("missing link", [older, {**newer, "shortlink": None}], None),
+            ("no incidents", [], None),
+        ]:
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as tmpdir:
+                payload = {"status": {"indicator": "none"}, "incidents": incidents}
+                result = parse_statuspage_service(json.dumps(payload).encode(), service("Claude"), SAMPLE_TIME)
+                root = Path(tmpdir)
+                write_last_run(root / "output", [result], [])
+                public = root / "public"
+                render_public_page(root / "output" / "last_run.json", public)
+                page = (public / "index.html").read_text(encoding="utf-8")
+                card = page.split('<article class="service-card ', 1)[1].split("</article>", 1)[0]
+                self.assertIn('<strong>' + str(len(incidents)) + '</strong>', card)
+                self.assertIn("Later outage" if incidents else "No active incident reported", card)
+                self.assertNotIn("Earlier outage", card)
+                self.assertNotIn(older["shortlink"], card)
+                if selected_link:
+                    self.assertIn(f'href="{selected_link}"', card)
+                else:
+                    self.assertNotIn("Incident link", card)
+                self.assertEqual([inc["id"] for inc in result.active_incidents], [inc["id"] for inc in incidents])
+
     def test_public_render_prioritizes_affected_components(self) -> None:
         for level, status in [
             ("warn", "degraded_performance"),
