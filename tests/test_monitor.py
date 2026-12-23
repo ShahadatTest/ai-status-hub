@@ -153,6 +153,27 @@ class MonitorParserTests(unittest.TestCase):
         self.assertEqual(result.level, "critical")
         self.assertEqual(result.latest_incident_link, "https://example.com/inc-1")
 
+    def test_statuspage_ignores_incidents_with_a_resolution_timestamp(self) -> None:
+        ended = {
+            "id": "ended", "impact": "major", "resolved_at": "2026-06-19T00:50:00Z",
+            "updated_at": "2026-06-19T00:50:00Z", "shortlink": "https://example.test/ended",
+        }
+        active = {
+            "id": "active", "status": "investigating", "impact": "minor",
+            "updated_at": "2026-06-19T00:10:00Z", "shortlink": "https://example.test/active",
+        }
+        for indicator, incidents, level, ids, link in [
+            ("none", [ended], "ok", [], None),
+            ("major", [ended], "critical", [], None),
+            ("none", [ended, active], "warn", ["active"], active["shortlink"]),
+        ]:
+            with self.subTest(indicator=indicator, incidents=len(incidents)):
+                payload = {"status": {"indicator": indicator}, "incidents": incidents}
+                result = parse_statuspage_service(json.dumps(payload).encode(), service("Claude"), SAMPLE_TIME)
+                self.assertEqual(result.level, level)
+                self.assertEqual([incident["id"] for incident in result.active_incidents], ids)
+                self.assertEqual(result.latest_incident_link, link)
+
     def test_gemini_filter_only_keeps_gemini_incidents(self) -> None:
         payload = [
             {
