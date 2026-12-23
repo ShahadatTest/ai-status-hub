@@ -207,7 +207,7 @@ def _normalize_status_from_feed_text(text: str) -> str:
     t = (text or "").lower()
     if "major outage" in t or "service disruption" in t or "outage" in t:
         return "critical"
-    if "degraded" in t or "intermittent" in t or "incident" in t:
+    if "degraded" in t or "intermittent" in t or "incident" in t or "error" in t:
         return "warn"
     return "ok"
 
@@ -453,13 +453,15 @@ def _parse_grok_feed(feed_raw: Optional[bytes]) -> tuple[List[Dict[str, Any]], O
             or "status: resolved" in text
             or "severity: available" in text
         )
-        if not is_resolved and ("incident" in text or "outage" in text or "error" in text):
-            derived = _normalize_status_from_feed_text(text)
+        if is_resolved:
+            continue
+        derived = _normalize_status_from_feed_text(text)
+        if derived != "ok":
             incidents.append(
                 {
                     "id": guid,
                     "name": title,
-                    "status": "critical" if derived == "critical" else "warn",
+                    "status": derived,
                     "severity": derived,
                     "link": link,
                     "updated_at": published.isoformat().replace("+00:00", "Z") if published else None,

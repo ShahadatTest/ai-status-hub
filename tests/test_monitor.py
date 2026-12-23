@@ -249,6 +249,30 @@ class MonitorParserTests(unittest.TestCase):
                 self.assertEqual(result.level, expected)
                 self.assertIsNone(result.error)
 
+    def test_grok_feed_incident_signals(self) -> None:
+        cases = [
+            ("API service disruption", "", "investigating", "critical"),
+            ("API update", "Degraded performance for API requests", "investigating", "warn"),
+            ("API major outage", "", "investigating", "critical"),
+            ("Increased API error rate", "", "investigating", "warn"),
+            ("Intermittent API responses", "", "investigating", "warn"),
+            ("API service disruption", "", "resolved", "ok"),
+            ("Scheduled update", "", "announcement", "ok"),
+        ]
+        for title, description, category, expected in cases:
+            with self.subTest(title=title, category=category):
+                feed = f"""<rss><channel><item>
+                  <title>{title}</title><description>{description}</description>
+                  <category>{category}</category>
+                </item></channel></rss>""".encode()
+                result = parse_grok_service(None, feed, service("Grok", "grok"), SAMPLE_TIME)
+
+                self.assertEqual(result.level, expected)
+                self.assertEqual(
+                    [(i["name"], i["status"], i["severity"]) for i in result.active_incidents],
+                    [] if expected == "ok" else [(title, expected, expected)],
+                )
+
     def test_grok_collect_service_when_both_fetches_fail(self) -> None:
         from unittest import mock
         import monitor
