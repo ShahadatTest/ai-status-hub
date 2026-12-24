@@ -471,7 +471,7 @@ def _parse_grok_feed(feed_raw: Optional[bytes]) -> tuple[List[Dict[str, Any]], O
                 }
             )
 
-    return incidents[:30], channel_updated, True
+    return incidents, channel_updated, True
 
 
 def parse_grok_service(
@@ -522,7 +522,7 @@ def parse_grok_service(
         time=utciso(sample_time),
         overall_status=overall_status,
         components=[{"name": "xAI System", "status": overall_level}],
-        active_incidents=incidents,
+        active_incidents=incidents[:30],
         raw_score=score_from_level(overall_level),
         confidence=confidence,
         updated_at=updated.isoformat().replace("+00:00", "Z") if isinstance(updated, datetime) else utciso(sample_time),
