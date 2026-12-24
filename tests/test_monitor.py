@@ -118,6 +118,43 @@ class MonitorParserTests(unittest.TestCase):
             self.assertEqual(row["time"], row["updated_at"])
             self.assertEqual(row["level"], "unknown")
 
+    def test_statuspage_recovery_stays_with_the_configured_service(self) -> None:
+        from unittest import mock
+        import monitor
+
+        config = service("Example")
+        for page_name in (config.name, "Example Status", None):
+            with self.subTest(page_name=page_name), tempfile.TemporaryDirectory() as tmp:
+                page = {} if page_name is None else {"name": page_name}
+
+                def response(indicator: str) -> bytes:
+                    return json.dumps({
+                        "page": page, "status": {"indicator": indicator}, "incidents": [],
+                    }).encode()
+
+                samples = [
+                    response("minor"), response("minor"), response("none"),
+                    TimeoutError("synthetic timeout"), response("none"), response("none"),
+                ]
+                root = Path(tmp)
+                store = Store(root / "monitor.db")
+                try:
+                    with (
+                        mock.patch("monitor.load_services", return_value=[config]),
+                        mock.patch("monitor.fetch_with_retry", side_effect=samples),
+                        mock.patch("monitor.DEFAULT_REPORT_DIR", root / "reports"),
+                    ):
+                        snapshots = [monitor.run_once(store, root / "config", root / "output", root / "public")
+                                     for _ in samples]
+                finally:
+                    store.close()
+
+                self.assertEqual(
+                    [[alert["type"] for alert in row["alerts"]] for row in snapshots],
+                    [[], ["alert"], [], [], [], ["recover"]],
+                )
+                self.assertEqual([row["services"][0]["service"] for row in snapshots], [config.name] * len(samples))
+
     def test_legacy_snapshot_without_timestamp_provenance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

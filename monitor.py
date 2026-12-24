@@ -294,7 +294,7 @@ def parse_statuspage_service(raw: bytes, config: ServiceConfig, sample_time: dat
         latest_link = latest_inc.get("url") or latest_inc.get("shortlink")
 
     return CheckResult(
-        service=page.get("name") or config.name,
+        service=config.name,
         time=utciso(sample_time),
         overall_status=indicator,
         components=_unique_components(components),
