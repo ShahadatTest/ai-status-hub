@@ -19,6 +19,7 @@ from monitor import (
     parse_statuspage_service,
     render_public_page,
     run_report,
+    utciso,
     write_last_run,
 )
 
@@ -264,6 +265,91 @@ class MonitorParserTests(unittest.TestCase):
 
         self.assertEqual(result.level, "critical")
         self.assertEqual(result.latest_incident_link, "https://example.com/inc-1")
+
+    def test_dashboard_incident_title_and_link_stay_aligned(self) -> None:
+        from dataclasses import asdict
+
+        older = {
+            "id": "inc-old",
+            "name": "Older outage",
+            "status": "investigating",
+            "impact": "minor",
+            "created_at": "2026-02-01T00:00:00Z",
+            "updated_at": "2026-02-01T12:00:00Z",
+            "shortlink": "https://example.com/old",
+        }
+        newer = {
+            "id": "inc-new",
+            "name": "Newer outage",
+            "status": "identified",
+            "impact": "major",
+            "created_at": "2026-02-02T00:00:00Z",
+            "updated_at": "2026-02-02T12:00:00Z",
+            "shortlink": "https://example.com/new",
+        }
+        newer_no_link = {k: v for k, v in newer.items() if k != "shortlink"}
+
+        for ordered in ([older, newer], [newer, older]):
+            payload = {
+                "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+                "status": {"indicator": "none"},
+                "components": [],
+                "incidents": ordered,
+            }
+            parsed = parse_statuspage_service(
+                json.dumps(payload).encode(), service("Claude"), SAMPLE_TIME
+            )
+            self.assertEqual(parsed.level, "critical")
+            self.assertEqual(len(parsed.active_incidents), 2)
+            self.assertEqual(parsed.latest_incident_link, "https://example.com/new")
+
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                snapshot = root / "snapshot.json"
+                snapshot.write_text(json.dumps({"services": [asdict(parsed)], "alerts": []}))
+                render_public_page(snapshot, root / "public")
+                page = (root / "public/index.html").read_text()
+                self.assertIn("Newer outage", page)
+                self.assertIn('href="https://example.com/new"', page)
+                self.assertIn("Older outage", page)  # full incident table preserved
+
+        no_link_payload = {
+            "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+            "status": {"indicator": "none"},
+            "components": [],
+            "incidents": [older, newer_no_link],
+        }
+        no_link_parsed = parse_statuspage_service(
+            json.dumps(no_link_payload).encode(), service("Claude"), SAMPLE_TIME
+        )
+        self.assertIsNone(no_link_parsed.latest_incident_link)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [asdict(no_link_parsed)], "alerts": []}))
+            render_public_page(snapshot, root / "public")
+            page = (root / "public/index.html").read_text()
+            self.assertIn("Newer outage", page)
+            self.assertNotIn("Incident link", page)
+
+        empty_payload = {
+            "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+            "status": {"indicator": "none"},
+            "components": [],
+            "incidents": [],
+        }
+        empty_parsed = parse_statuspage_service(
+            json.dumps(empty_payload).encode(), service("Claude"), SAMPLE_TIME
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [asdict(empty_parsed)], "alerts": []}))
+            render_public_page(snapshot, root / "public")
+            page = (root / "public/index.html").read_text()
+            self.assertIn("No active incident reported", page)
+            self.assertIn("暂无进行中事件", page)
+            self.assertNotIn("Incident link", page)
 
     def test_gemini_filter_only_keeps_gemini_incidents(self) -> None:
         payload = [
@@ -1180,6 +1266,43 @@ class MonitorParserTests(unittest.TestCase):
                     self.assertEqual((default / "last_run.json").read_bytes(), stale_bytes)
                 else:
                     self.assertFalse(default.exists())
+
+
+    def test_dashboard_card_preserves_incident_link_field(self) -> None:
+        gemini_item = {
+            "service": "Gemini",
+            "level": "warn",
+            "overall_status": "degraded",
+            "time": utciso(SAMPLE_TIME),
+            "updated_at": utciso(SAMPLE_TIME),
+            "updated_at_from_source": True,
+            "confidence": 0.9,
+            "anomaly_seconds": 120,
+            "latest_incident_link": "https://example.com/gemini-inc",
+            "active_incidents": [
+                {
+                    "id": "gem-1",
+                    "name": "Gemini latency spike",
+                    "status": "active",
+                    "impact": "minor",
+                    "updated_at": "2026-02-02T12:00:00Z",
+                    "link": "https://example.com/gemini-inc",
+                }
+            ],
+            "components": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [gemini_item], "alerts": []}))
+            out = root / "public"
+            render_public_page(snapshot, out)
+            html = (out / "index.html").read_text(encoding="utf-8")
+            start = html.index("<h2>Gemini</h2>")
+            end = html.index("</article>", start)
+            card_html = html[start:end]
+            self.assertIn("Gemini latency spike", card_html)
+            self.assertIn('href="https://example.com/gemini-inc"', card_html)
 
 
 if __name__ == "__main__":
