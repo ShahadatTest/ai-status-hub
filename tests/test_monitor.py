@@ -606,6 +606,37 @@ class MonitorParserTests(unittest.TestCase):
                     [] if expected == "ok" else [(title, expected, expected)],
                 )
 
+    def test_grok_severity_uses_active_feed_beyond_display_limit(self) -> None:
+        warnings = [
+            (f"API degraded performance {number}", "investigating")
+            for number in range(1, 32)
+        ]
+        cases = [
+            ("major at 30", 29, "investigating", "critical", 20),
+            ("major at 31", 30, "investigating", "critical", 20),
+            ("resolved at 31", 30, "resolved", "warn", 70),
+            ("warnings only", None, None, "warn", 70),
+        ]
+        for name, position, category, level, score in cases:
+            with self.subTest(name=name):
+                entries = warnings.copy()
+                if position is not None:
+                    entries.insert(position, ("API major outage", category))
+                items = "".join(
+                    f"<item><title>{title}</title><category>{status}</category></item>"
+                    for title, status in entries
+                )
+                feed = f"<rss><channel>{items}</channel></rss>".encode()
+
+                result = parse_grok_service(None, feed, service("Grok", "grok"), SAMPLE_TIME)
+
+                self.assertEqual(result.level, level)
+                self.assertEqual(result.raw_score, score)
+                expected_titles = [title for title, status in entries if status != "resolved"][:30]
+                self.assertEqual(
+                    [incident["name"] for incident in result.active_incidents], expected_titles
+                )
+
     def test_grok_sources_agree_on_explicit_severity(self) -> None:
         config = service("Grok", "grok")
         cases = [
