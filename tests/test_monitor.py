@@ -19,6 +19,7 @@ from monitor import (
     parse_statuspage_service,
     render_public_page,
     run_report,
+    utciso,
     write_last_run,
 )
 
@@ -97,6 +98,56 @@ class MonitorParserTests(unittest.TestCase):
                 self.assertIn(field("Source updated", *expected), html)
                 self.assertIn(field("Sampled", *rendered_time(2)), html)
 
+    def test_gemini_source_time_provenance(self) -> None:
+        sampled = "2026-06-19T02:00:00Z"
+        earlier = "2026-06-19T01:00:00Z"
+
+        def rendered_time(hour: int) -> tuple[str, str]:
+            local = f"2026-06-19 {hour + 8:02}:00:00"
+            utc = f"2026-06-19 {hour:02}:00:00 UTC"
+            return f"{local} Beijing / {utc}", f"{local} 北京时间 / {utc}"
+
+        def field(label: str, en: str, zh: str) -> str:
+            return f'>{label}</dt><dd data-i18n-en="{en}" data-i18n-zh="{zh}">{en}</dd>'
+
+        unavailable = ("Unavailable", "暂无数据")
+        incident = {
+            "id": "g1",
+            "service_name": "Gemini",
+            "severity": "high",
+            "status_impact": "SERVICE_DISRUPTION",
+            "begin": earlier,
+        }
+        cases = [
+            ([], False, unavailable, sampled),
+            ({"incidents": []}, False, unavailable, sampled),
+            ({"incidents": [], "updated_at": None}, False, unavailable, sampled),
+            ({"incidents": [], "updated_at": ""}, False, unavailable, sampled),
+            ({"incidents": [], "summary": {"updated_at": ""}}, False, unavailable, sampled),
+            ({"incidents": [], "updated_at": earlier}, True, rendered_time(1), earlier),
+            ({"incidents": [], "updated_at": sampled}, True, rendered_time(2), sampled),
+            ({"incidents": [], "summary": {"updated_at": earlier}}, True, rendered_time(1), earlier),
+            ({"incidents": [incident]}, True, rendered_time(1), "2026-06-19T01:00:00Z"),
+            ({"incidents": [{**incident, "begin": None}]}, False, unavailable, sampled),
+        ]
+        for payload, reported, expected, updated_at in cases:
+            with self.subTest(payload=payload), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                result = parse_gemini_service(
+                    json.dumps(payload).encode(), service("Gemini", "gemini"), SAMPLE_TIME
+                )
+                if isinstance(payload, dict) and payload.get("incidents"):
+                    self.assertEqual(result.level, "critical")
+                write_last_run(root, [result], [])
+                render_public_page(root / "last_run.json", root / "public")
+                row = json.loads((root / "public/last_run.json").read_text())["services"][0]
+                self.assertIs(row.get("updated_at_from_source"), reported)
+                self.assertEqual(row["time"], sampled)
+                self.assertEqual(row["updated_at"], updated_at)
+                html = (root / "public/index.html").read_text(encoding="utf-8")
+                self.assertIn(field("Source updated", *expected), html)
+                self.assertIn(field("Sampled", *rendered_time(2)), html)
+
     def test_statuspage_error_without_message_has_no_provider_time(self) -> None:
         from unittest import mock
         import monitor
@@ -117,6 +168,68 @@ class MonitorParserTests(unittest.TestCase):
             self.assertIs(row.get("updated_at_from_source"), False)
             self.assertEqual(row["time"], row["updated_at"])
             self.assertEqual(row["level"], "unknown")
+
+    def test_gemini_collection_failure_has_no_provider_time(self) -> None:
+        from unittest import mock
+        import monitor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            store = Store(root / "monitor.db")
+            try:
+                with (
+                    mock.patch("monitor.load_services", return_value=[service("Gemini", "gemini")]),
+                    mock.patch("monitor.fetch_with_retry", side_effect=TimeoutError()),
+                    mock.patch("monitor.DEFAULT_REPORT_DIR", root / "reports"),
+                ):
+                    snapshot = monitor.run_once(store, root / "config", root / "output", root / "public")
+            finally:
+                store.close()
+            row = snapshot["services"][0]
+            # A timed-out collection has no provider time: the sampled time must
+            # not be presented as source-reported (#48).
+            self.assertIs(row.get("updated_at_from_source"), False)
+            self.assertEqual(row["time"], row["updated_at"])
+            self.assertEqual(row["level"], "unknown")
+            page = (root / "public/index.html").read_text(encoding="utf-8")
+            self.assertIn('>Source updated</dt><dd data-i18n-en="Unavailable" data-i18n-zh="暂无数据">Unavailable</dd>', page)
+
+    def test_statuspage_recovery_stays_with_the_configured_service(self) -> None:
+        from unittest import mock
+        import monitor
+
+        config = service("Example")
+        for page_name in (config.name, "Example Status", None):
+            with self.subTest(page_name=page_name), tempfile.TemporaryDirectory() as tmp:
+                page = {} if page_name is None else {"name": page_name}
+
+                def response(indicator: str) -> bytes:
+                    return json.dumps({
+                        "page": page, "status": {"indicator": indicator}, "incidents": [],
+                    }).encode()
+
+                samples = [
+                    response("minor"), response("minor"), response("none"),
+                    TimeoutError("synthetic timeout"), response("none"), response("none"),
+                ]
+                root = Path(tmp)
+                store = Store(root / "monitor.db")
+                try:
+                    with (
+                        mock.patch("monitor.load_services", return_value=[config]),
+                        mock.patch("monitor.fetch_with_retry", side_effect=samples),
+                        mock.patch("monitor.DEFAULT_REPORT_DIR", root / "reports"),
+                    ):
+                        snapshots = [monitor.run_once(store, root / "config", root / "output", root / "public")
+                                     for _ in samples]
+                finally:
+                    store.close()
+
+                self.assertEqual(
+                    [[alert["type"] for alert in row["alerts"]] for row in snapshots],
+                    [[], ["alert"], [], [], [], ["recover"]],
+                )
+                self.assertEqual([row["services"][0]["service"] for row in snapshots], [config.name] * len(samples))
 
     def test_legacy_snapshot_without_timestamp_provenance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -153,6 +266,91 @@ class MonitorParserTests(unittest.TestCase):
         self.assertEqual(result.level, "critical")
         self.assertEqual(result.latest_incident_link, "https://example.com/inc-1")
 
+    def test_dashboard_incident_title_and_link_stay_aligned(self) -> None:
+        from dataclasses import asdict
+
+        older = {
+            "id": "inc-old",
+            "name": "Older outage",
+            "status": "investigating",
+            "impact": "minor",
+            "created_at": "2026-02-01T00:00:00Z",
+            "updated_at": "2026-02-01T12:00:00Z",
+            "shortlink": "https://example.com/old",
+        }
+        newer = {
+            "id": "inc-new",
+            "name": "Newer outage",
+            "status": "identified",
+            "impact": "major",
+            "created_at": "2026-02-02T00:00:00Z",
+            "updated_at": "2026-02-02T12:00:00Z",
+            "shortlink": "https://example.com/new",
+        }
+        newer_no_link = {k: v for k, v in newer.items() if k != "shortlink"}
+
+        for ordered in ([older, newer], [newer, older]):
+            payload = {
+                "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+                "status": {"indicator": "none"},
+                "components": [],
+                "incidents": ordered,
+            }
+            parsed = parse_statuspage_service(
+                json.dumps(payload).encode(), service("Claude"), SAMPLE_TIME
+            )
+            self.assertEqual(parsed.level, "critical")
+            self.assertEqual(len(parsed.active_incidents), 2)
+            self.assertEqual(parsed.latest_incident_link, "https://example.com/new")
+
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                snapshot = root / "snapshot.json"
+                snapshot.write_text(json.dumps({"services": [asdict(parsed)], "alerts": []}))
+                render_public_page(snapshot, root / "public")
+                page = (root / "public/index.html").read_text()
+                self.assertIn("Newer outage", page)
+                self.assertIn('href="https://example.com/new"', page)
+                self.assertIn("Older outage", page)  # full incident table preserved
+
+        no_link_payload = {
+            "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+            "status": {"indicator": "none"},
+            "components": [],
+            "incidents": [older, newer_no_link],
+        }
+        no_link_parsed = parse_statuspage_service(
+            json.dumps(no_link_payload).encode(), service("Claude"), SAMPLE_TIME
+        )
+        self.assertIsNone(no_link_parsed.latest_incident_link)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [asdict(no_link_parsed)], "alerts": []}))
+            render_public_page(snapshot, root / "public")
+            page = (root / "public/index.html").read_text()
+            self.assertIn("Newer outage", page)
+            self.assertNotIn("Incident link", page)
+
+        empty_payload = {
+            "page": {"name": "Claude", "updated_at": "2026-02-02T12:05:00Z"},
+            "status": {"indicator": "none"},
+            "components": [],
+            "incidents": [],
+        }
+        empty_parsed = parse_statuspage_service(
+            json.dumps(empty_payload).encode(), service("Claude"), SAMPLE_TIME
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [asdict(empty_parsed)], "alerts": []}))
+            render_public_page(snapshot, root / "public")
+            page = (root / "public/index.html").read_text()
+            self.assertIn("No active incident reported", page)
+            self.assertIn("暂无进行中事件", page)
+            self.assertNotIn("Incident link", page)
+
     def test_gemini_filter_only_keeps_gemini_incidents(self) -> None:
         payload = [
             {
@@ -185,6 +383,124 @@ class MonitorParserTests(unittest.TestCase):
             render_public_page(root / "last_run.json", root / "public")
             page = (root / "public/index.html").read_text(encoding="utf-8")
             self.assertIn('href="https://example.com/incidents/gemini-1"', page)
+
+    def test_gemini_dashboard_counts_distinct_products_at_highest_severity(self) -> None:
+        def incident(product: str, severity: str, number: int) -> dict:
+            return {
+                "id": f"incident-{number}",
+                "affected_products": [{"title": f"Gemini {product}"}],
+                "severity": severity,
+                "begin": utciso(SAMPLE_TIME),
+            }
+
+        reports = [
+            incident("A", "medium", 1),
+            incident("A", "high", 2),
+            incident("B", "medium", 3),
+            incident("C", "medium", 4),
+            incident("D", "high", 5),
+            incident("A", "medium", 6),
+        ]
+        cases = [
+            (reports, "Gemini A critical, Gemini B warn, Gemini C warn, Gemini D critical", ""),
+            (list(reversed(reports)), "Gemini A critical, Gemini D critical, Gemini C warn, Gemini B warn", ""),
+            ([reports[0], reports[5]], "Gemini A warn", ""),
+            (reports + [incident("E", "medium", 7), incident("E", "medium", 8)],
+             "Gemini A critical, Gemini B warn, Gemini C warn, Gemini D critical", "1"),
+        ]
+        for history, expected, overflow in cases:
+            with self.subTest(history=history), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                result = parse_gemini_service(json.dumps(history).encode(), service("Gemini", "gemini"), SAMPLE_TIME)
+                self.assertEqual(len(result.active_incidents), len(history))
+                self.assertEqual(result.level, "critical" if any(i["severity"] == "high" for i in history) else "warn")
+                write_last_run(root, [result], [])
+                snapshot = json.loads((root / "last_run.json").read_text())
+                render_public_page(root / "last_run.json", root / "public")
+                self.assertEqual(json.loads((root / "public/last_run.json").read_text()), snapshot)
+                self.assertEqual(snapshot["services"][0]["components"], result.components)
+                self.assertEqual(snapshot["services"][0]["active_incidents"], result.active_incidents)
+                page = (root / "public/index.html").read_text(encoding="utf-8")
+                en = expected + (f", plus {overflow} more" if overflow else "")
+                zh = expected + (f"，另外 {overflow} 项" if overflow else "")
+                self.assertIn(f'data-i18n-en="{en}" data-i18n-zh="{zh}">{en}</dd>', page)
+
+    def test_unusable_incident_collections_become_unknown(self) -> None:
+        from unittest import mock
+        import monitor
+
+        shared_invalid = [None, {}, {"error": "source unavailable"}, "error", 42, True,
+                          [None, "error", 42]]
+        cases = [
+            ("Gemini", "gemini", parse_gemini_service,
+             shared_invalid + [{"incidents": None}, {"incidents": {}},
+                               {"incidents": ["error"]}]),
+            ("AWS", "aws", parse_aws_service, shared_invalid + [{"incidents": []}]),
+        ]
+        for name, kind, parser, payloads in cases:
+            config = service(name, kind)
+            for payload in payloads:
+                with self.subTest(service=name, payload=payload), tempfile.TemporaryDirectory() as tmp:
+                    raw = json.dumps(payload).encode()
+                    with self.assertRaisesRegex(ValueError, "incident collection"):
+                        parser(raw, config, SAMPLE_TIME)
+
+                    root = Path(tmp)
+                    store = Store(root / "monitor.db")
+                    try:
+                        with (
+                            mock.patch("monitor.load_services", return_value=[config]),
+                            mock.patch("monitor.fetch_with_retry", return_value=raw),
+                            mock.patch("monitor.utcnow", return_value=SAMPLE_TIME),
+                            mock.patch("monitor.DEFAULT_REPORT_DIR", root / "reports"),
+                        ):
+                            snapshot = monitor.run_once(store, root / "config", root / "output", root / "public")
+                        row = snapshot["services"][0]
+                        self.assertEqual(row["level"], "unknown")
+                        self.assertEqual(row["overall_status"], "error")
+                        self.assertEqual(row["raw_score"], 50)
+                        self.assertEqual(row["confidence"], 0.3)
+                        self.assertEqual(row["active_incidents"], [])
+                        self.assertIn("incident collection", row["error"])
+                        self.assertEqual(snapshot["alerts"], [])
+                        self.assertFalse(store.get_state(name)["alert_active"])
+                    finally:
+                        store.close()
+
+    def test_valid_empty_incident_collections_remain_healthy(self) -> None:
+        updated = "2026-06-19T01:00:00Z"
+        cases = [
+            (parse_gemini_service, service("Gemini", "gemini"), [], 0.95),
+            (parse_gemini_service, service("Gemini", "gemini"),
+             {"incidents": [], "summary": {"updated_at": updated}}, 0.95),
+            (parse_aws_service, service("AWS", "aws"), [], 0.97),
+        ]
+        for parser, config, payload, confidence in cases:
+            with self.subTest(service=config.name, payload=payload):
+                result = parser(json.dumps(payload).encode(), config, SAMPLE_TIME)
+                self.assertEqual(result.level, "ok")
+                self.assertEqual(result.overall_status, "operational")
+                self.assertEqual(result.raw_score, 100)
+                self.assertEqual(result.confidence, confidence)
+                self.assertEqual(result.active_incidents, [])
+                if isinstance(payload, dict):
+                    self.assertEqual(result.updated_at, updated)
+
+    def test_mixed_incident_collections_preserve_valid_active_records(self) -> None:
+        gemini = {"id": "g1", "service_name": "Gemini", "severity": "high"}
+        aws = {"arn": "a1", "service_name": "Amazon Bedrock", "status": 3,
+               "date": int(SAMPLE_TIME.timestamp())}
+        cases = [
+            (parse_gemini_service, service("Gemini", "gemini"), [None, gemini], "g1"),
+            (parse_gemini_service, service("Gemini", "gemini"),
+             {"incidents": [None, gemini]}, "g1"),
+            (parse_aws_service, service("AWS", "aws"), [None, aws], "a1"),
+        ]
+        for parser, config, payload, incident_id in cases:
+            with self.subTest(service=config.name, payload=payload):
+                result = parser(json.dumps(payload).encode(), config, SAMPLE_TIME)
+                self.assertEqual(result.level, "critical")
+                self.assertEqual([incident["id"] for incident in result.active_incidents], [incident_id])
 
     def test_gemini_preserves_absolute_and_missing_links(self) -> None:
         for uri in ("https://status.cloud.google.com/incidents/123", None, ""):
@@ -320,6 +636,28 @@ class MonitorParserTests(unittest.TestCase):
                 self.assertEqual(
                     [incident["name"] for incident in result.active_incidents], expected_titles
                 )
+
+    def test_grok_sources_agree_on_explicit_severity(self) -> None:
+        config = service("Grok", "grok")
+        cases = [
+            ("API partial outage", "warn", 70),
+            ("API partial degradation", "warn", 70),
+            ("API degraded performance", "warn", 70),
+            ("API partial outage escalated to a major outage", "critical", 20),
+        ]
+        for description, expected_level, expected_score in cases:
+            feed = f"""<rss><channel><item>
+              <title>API status update</title><description>{description}</description>
+              <category>investigating</category>
+            </item></channel></rss>""".encode()
+            page = f"<html><body>{description}</body></html>".encode()
+            for source, page_raw, feed_raw in (("rss", None, feed), ("page", page, None)):
+                with self.subTest(source=source, description=description):
+                    result = parse_grok_service(page_raw, feed_raw, config, SAMPLE_TIME)
+                    self.assertEqual(result.level, expected_level)
+                    self.assertEqual(result.raw_score, expected_score)
+                    if source == "rss":
+                        self.assertEqual([item["severity"] for item in result.active_incidents], [expected_level])
 
     def test_grok_collect_service_when_both_fetches_fail(self) -> None:
         from unittest import mock
@@ -870,6 +1208,54 @@ class MonitorParserTests(unittest.TestCase):
             self.assertIn("| Claude | n/a | 0 | 0 | 0 | 2 | unknown |", report_md)
             self.assertIn("| Gemini | 0.00 | 0 | 0 | 1 | 1 | unknown |", report_md)
 
+    def test_generate_daily_report_escapes_pipes_in_service_table(self) -> None:
+        now = datetime(2026, 6, 19, 15, 0, tzinfo=timezone.utc)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            store = Store(tmp_path / "monitor.db")
+            try:
+                for name, ts, level in (
+                    ("Demo", "2026-06-19T06:00:00Z", "ok"),
+                    ("Gateway | EU", "2026-06-19T06:00:00Z", "ok"),
+                    ("Gateway | EU", "2026-06-19T12:00:00Z", "warn"),
+                    ("Gateway | EU | Backup", "2026-06-19T12:00:00Z", "unknown"),
+                ):
+                    result = self.sample_result()
+                    result.service = name
+                    result.time = result.updated_at = ts
+                    result.level = level
+                    store.save_run(result)
+                report_dir = tmp_path / "reports"
+                summary = generate_daily_report(store, report_dir, now=now)
+            finally:
+                store.conn.close()
+
+            report_json = json.loads((report_dir / "daily-report-2026-06-19.json").read_text(encoding="utf-8"))
+            self.assertEqual(report_json, summary)
+            self.assertEqual(set(report_json["services"]), {"Demo", "Gateway | EU", "Gateway | EU | Backup"})
+            self.assertEqual(report_json["services"]["Gateway | EU"], {
+                "total_checks_24h": 2,
+                "measured_checks_24h": 2,
+                "ok": 1,
+                "warn": 1,
+                "critical": 0,
+                "unknown": 0,
+                "sla": 50.0,
+                "latest_status": "warn",
+                "latest_at": "2026-06-19T12:00:00Z",
+                "recent_incidents": [],
+            })
+
+            report_md = (report_dir / "daily-report-2026-06-19.md").read_text(encoding="utf-8")
+            table_rows = [line for line in report_md.splitlines() if line.startswith("| ")]
+            self.assertEqual(table_rows[1:], [
+                "| Demo | 100.00 | 1 | 0 | 0 | 0 | ok |",
+                r"| Gateway \| EU | 50.00 | 1 | 1 | 0 | 0 | warn |",
+                r"| Gateway \| EU \| Backup | n/a | 0 | 0 | 0 | 1 | unknown |",
+            ])
+            self.assertIn("### Gateway | EU", report_md.splitlines())
+
     def test_generate_daily_report_uses_exact_24h_across_dst_transitions(self) -> None:
         ny = ZoneInfo("America/New_York")
         cases = [
@@ -1022,6 +1408,43 @@ class MonitorParserTests(unittest.TestCase):
                     self.assertEqual((default / "last_run.json").read_bytes(), stale_bytes)
                 else:
                     self.assertFalse(default.exists())
+
+
+    def test_dashboard_card_preserves_incident_link_field(self) -> None:
+        gemini_item = {
+            "service": "Gemini",
+            "level": "warn",
+            "overall_status": "degraded",
+            "time": utciso(SAMPLE_TIME),
+            "updated_at": utciso(SAMPLE_TIME),
+            "updated_at_from_source": True,
+            "confidence": 0.9,
+            "anomaly_seconds": 120,
+            "latest_incident_link": "https://example.com/gemini-inc",
+            "active_incidents": [
+                {
+                    "id": "gem-1",
+                    "name": "Gemini latency spike",
+                    "status": "active",
+                    "impact": "minor",
+                    "updated_at": "2026-02-02T12:00:00Z",
+                    "link": "https://example.com/gemini-inc",
+                }
+            ],
+            "components": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.json"
+            snapshot.write_text(json.dumps({"services": [gemini_item], "alerts": []}))
+            out = root / "public"
+            render_public_page(snapshot, out)
+            html = (out / "index.html").read_text(encoding="utf-8")
+            start = html.index("<h2>Gemini</h2>")
+            end = html.index("</article>", start)
+            card_html = html[start:end]
+            self.assertIn("Gemini latency spike", card_html)
+            self.assertIn('href="https://example.com/gemini-inc"', card_html)
 
 
 if __name__ == "__main__":

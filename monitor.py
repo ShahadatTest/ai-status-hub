@@ -194,6 +194,17 @@ def _coerce_list(value: Any) -> List[Dict[str, Any]]:
     return [x for x in value if isinstance(x, dict)]
 
 
+def _require_incident_collection(value: Any, provider: str) -> List[Dict[str, Any]]:
+    # An explicit empty array is a valid healthy feed. Unsupported shapes
+    # and nonempty arrays with no records must reach the unknown-source path.
+    if not isinstance(value, list):
+        raise ValueError(f"{provider} incident collection must be an array")
+    records = _coerce_list(value)
+    if value and not records:
+        raise ValueError(f"{provider} incident collection contains no usable records")
+    return records
+
+
 def _incident_is_active(incident: Dict[str, Any]) -> bool:
     ended = incident.get("resolved_at") or incident.get("end") or incident.get("resolved") or incident.get("closed_at")
     if ended:
@@ -204,9 +215,34 @@ def _incident_is_active(incident: Dict[str, Any]) -> bool:
     return True
 
 
+def _latest_active_incident(incidents: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    dict_incidents = [inc for inc in incidents if isinstance(inc, dict)]
+    if not dict_incidents:
+        return None
+    latest_ts = None
+    latest_inc = dict_incidents[0]
+    for inc in dict_incidents:
+        dt = parse_datetime(inc.get("updated_at"))
+        if dt and (latest_ts is None or dt > latest_ts):
+            latest_ts = dt
+            latest_inc = inc
+    return latest_inc
+
+
+def _grok_explicit_level(text: str) -> Optional[str]:
+    if any(phrase in text for phrase in ("major outage", "service disruption", "service outage")):
+        return "critical"
+    if any(phrase in text for phrase in ("partial outage", "partial degradation")):
+        return "warn"
+    return None
+
+
 def _normalize_status_from_feed_text(text: str) -> str:
     t = (text or "").lower()
-    if "major outage" in t or "service disruption" in t or "outage" in t:
+    explicit = _grok_explicit_level(t)
+    if explicit:
+        return explicit
+    if "outage" in t:
         return "critical"
     if "degraded" in t or "intermittent" in t or "incident" in t or "error" in t:
         return "warn"
@@ -271,19 +307,11 @@ def parse_statuspage_service(raw: bytes, config: ServiceConfig, sample_time: dat
     page = data.get("page") or {}
     source_time = page.get("updated_at")
     reported = parse_datetime(source_time) is not None
-    latest_link = None
-    if incidents:
-        latest_ts = None
-        latest_inc = incidents[0]
-        for inc in incidents:
-            dt = parse_datetime(inc.get("updated_at"))
-            if dt and (latest_ts is None or dt > latest_ts):
-                latest_ts = dt
-                latest_inc = inc
-        latest_link = latest_inc.get("url") or latest_inc.get("shortlink")
+    latest_inc = _latest_active_incident(incidents)
+    latest_link = (latest_inc.get("url") or latest_inc.get("shortlink") or latest_inc.get("link")) if latest_inc else None
 
     return CheckResult(
-        service=page.get("name") or config.name,
+        service=config.name,
         time=utciso(sample_time),
         overall_status=indicator,
         components=_unique_components(components),
@@ -301,11 +329,11 @@ def parse_statuspage_service(raw: bytes, config: ServiceConfig, sample_time: dat
 def parse_gemini_service(raw: bytes, config: ServiceConfig, sample_time: datetime) -> CheckResult:
     data = read_json(raw)
     if isinstance(data, dict):
-        incidents = _coerce_list(data.get("incidents"))
+        incidents = _require_incident_collection(data.get("incidents"), "Gemini")
         service_updated_at = data.get("updated_at")
         source = data.get("summary", {})
     else:
-        incidents = _coerce_list(data)
+        incidents = _require_incident_collection(data, "Gemini")
         service_updated_at = None
         source = {}
 
@@ -377,11 +405,19 @@ def parse_gemini_service(raw: bytes, config: ServiceConfig, sample_time: datetim
         for product in incident.get("product_scope") or []:
             components.append({"name": str(product), "status": incident.get("level")})
 
-    updated_at = source.get("updated_at") if isinstance(source.get("updated_at"), str) else (
-        service_updated_at
-        if isinstance(service_updated_at, str)
-        else (latest_dt.isoformat().replace("+00:00", "Z") if latest_dt else utciso(sample_time))
-    )
+    source_updated_at = source.get("updated_at")
+    if isinstance(source_updated_at, str) and source_updated_at.strip():
+        updated_at = source_updated_at
+        reported = True
+    elif isinstance(service_updated_at, str) and service_updated_at.strip():
+        updated_at = service_updated_at
+        reported = True
+    elif latest_dt:
+        updated_at = latest_dt.isoformat().replace("+00:00", "Z")
+        reported = True
+    else:
+        updated_at = utciso(sample_time)
+        reported = False
 
     return CheckResult(
         service=config.name,
@@ -392,6 +428,7 @@ def parse_gemini_service(raw: bytes, config: ServiceConfig, sample_time: datetim
         raw_score=score_from_level(overall_level),
         confidence=0.95,
         updated_at=updated_at,
+        updated_at_from_source=reported,
         source_url=config.source_url,
         level=overall_level,
         latest_incident_link=latest_link,
@@ -491,9 +528,9 @@ def parse_grok_service(
         lowered = page_text.lower()
         if "all systems operational" in lowered or "all systems are operational" in lowered:
             overall_level = "ok"
-        elif any(text in lowered for text in ("major outage", "service disruption", "service outage")):
-            overall_level = "critical"
-        elif any(text in lowered for text in ("degraded performance", "partial outage", "partial degradation")):
+        elif explicit := _grok_explicit_level(lowered):
+            overall_level = explicit
+        elif "degraded performance" in lowered:
             overall_level = "warn"
         else:
             # An unavailable or unrecognized source is not a provider outage.
@@ -590,7 +627,7 @@ def _aws_status_to_text(status: Any) -> str:
 
 def parse_aws_service(raw: bytes, config: ServiceConfig, sample_time: datetime) -> CheckResult:
     data = read_json(raw)
-    events = _coerce_list(data)
+    events = _require_incident_collection(data, "AWS")
     active_events = []
     stale_cutoff_days = 30
 
@@ -1058,8 +1095,9 @@ def generate_daily_report(store: Store, report_dir: Path, now: Optional[datetime
     ]
     for service, item in sorted(summary["services"].items(), key=lambda entry: entry[0]):
         sla_text = f"{item['sla']:.2f}" if item["sla"] is not None else "n/a"
+        service_cell = service.replace("|", r"\|")
         md_lines.append(
-            f"| {service} | {sla_text} | {item['ok']} | {item['warn']} | "
+            f"| {service_cell} | {sla_text} | {item['ok']} | {item['warn']} | "
             f"{item['critical']} | {item['unknown']} | {item['latest_status']} |"
         )
     md_lines.append("")
@@ -1311,10 +1349,11 @@ def render_public_page(last_run_path: Path, public_dir: Path) -> None:
         source_error = str(item.get("error") or "")
         incidents = item.get("active_incidents") if isinstance(item.get("active_incidents"), list) else []
         components = item.get("components") if isinstance(item.get("components"), list) else []
-        first_incident = incidents[0] if incidents and isinstance(incidents[0], dict) else {}
-        if first_incident:
-            incident_label_en = _incident_name(first_incident)
+        latest_incident = _latest_active_incident(incidents) or {}
+        if latest_incident:
+            incident_label_en = _incident_name(latest_incident)
             incident_label_zh = incident_label_en
+            incident_link = str(latest_incident.get("url") or latest_incident.get("shortlink") or latest_incident.get("link") or "")
         elif source_error:
             incident_label_en = f"Official source error: {source_error}"
             incident_label_zh = f"官方源错误：{source_error}"
@@ -1332,6 +1371,21 @@ def render_public_page(last_run_path: Path, public_dir: Path) -> None:
             updated_at_zh = _display_time(item.get("updated_at"), "zh")
         sampled_at_en = _display_time(item.get("time"), "en")
         sampled_at_zh = _display_time(item.get("time"), "zh")
+
+        if item.get("service") == "Gemini":
+            # Collapse the displayed products without changing the snapshot or
+            # the first-seen display order.
+            by_name: Dict[str, Dict[str, Any]] = {}
+            for component in components:
+                if not isinstance(component, dict):
+                    continue
+                name = str(component.get("name", "Component"))
+                previous = by_name.get(name)
+                if previous is None or (
+                    _level_rank(str(component.get("status"))) > _level_rank(str(previous.get("status")))
+                ):
+                    by_name[name] = component
+            components = list(by_name.values())
 
         impacted_components = []
         healthy_components = []
@@ -1983,7 +2037,7 @@ def run_once(store: Store, config_path: Path, output_dir: Path, public_dir: Path
                 error=str(exc),
             )
 
-        if config.kind == "statuspage" and result.error is not None:
+        if config.kind in ("statuspage", "gemini") and result.error is not None:
             result.updated_at = result.time
             result.updated_at_from_source = False
         if result.level == "unknown":
